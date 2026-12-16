@@ -126,6 +126,24 @@ input[type=text],input[type=password],input[type=date],select{font-size:16px;pad
 .result span{font-weight:400;color:var(--muted);font-size:15px}
 .err{color:var(--red);font-weight:600;margin:0;min-height:1.5em}
 .okmsg{color:var(--green);font-weight:600;margin:0}
+/* Vertretungen */
+.vbox{background:var(--amber-t);border-radius:14px;padding:12px 16px;margin:0 0 14px}
+.vbox.ruhig{background:var(--panel)}
+.vbox h2{font-size:17px;margin:2px 0 4px}
+.vitem{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line)}
+.vbox h2+.vitem{border-top:none}
+.vitem .vt{flex:1 1 220px;min-width:0}
+.vitem .vt>button{border:none;background:none;padding:0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer;text-decoration:underline}
+.vn{display:block;font-size:14px;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.btn.klein{min-height:38px;padding:6px 14px}
+.vbox details{margin-top:4px}.vbox summary{font-size:15px}
+.vtag{display:block;font-size:12px;font-weight:700;color:var(--amber);overflow-wrap:anywhere;line-height:1.25}
+.vdlg{background:var(--amber-t);border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.vdlg>div+div{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+.vdlg p{margin:0 0 8px}
+.vdlg textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:400;min-height:70px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
+.vknoepfe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#dlgDay.vgesperrt .seg,#dlgDay.vgesperrt #dWhenOn,#dlgDay.vgesperrt #dBemBox,#dlgDay.vgesperrt #dSum,#dlgDay.vgesperrt #dSave,#dlgDay.vgesperrt #dReset{display:none!important}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5b1;margin-right:7px;vertical-align:1px}
 .dot.ok{background:#5fd38d}.dot.fehler{background:#ff8a80}.dot.laeuft{background:#ffd166}
 .kliste{list-style:none;padding:0;margin:6px 0 12px}
@@ -199,6 +217,7 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
     </div>
     <p class="hint" style="margin:0 0 10px">Klicke auf einen Tag, um ihn zu ändern: Ausfall, andere Zeit oder Vertretung.</p>
     <div id="emptyBox"></div>
+    <div class="vbox" id="vBox" hidden></div>
     <div class="legend"><span style="--c:var(--blue-t);--b:var(--blue)">fester Kurs</span><span style="--c:var(--green-t);--b:var(--green)">geändert / Vertretung</span><span style="--c:var(--amber-t);--b:var(--amber)">Feiertag gearbeitet</span><span style="--c:var(--red-t);--b:var(--red)">fällt aus / frei</span></div>
     <div class="weekhead"><div>Mo</div><div>Di</div><div>Mi</div><div>Do</div><div>Fr</div><div>Sa</div><div>So</div></div>
     <div class="grid" id="grid"></div>
@@ -222,6 +241,7 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
 <dialog id="dlgDay">
   <div class="dh"><h2 id="dTitle"></h2><p id="dInfo"></p></div>
   <div class="db">
+    <div class="vdlg" id="dVx" hidden></div>
     <div class="seg"><button type="button" id="dOn"></button><button type="button" id="dOff"></button></div>
     <div id="dWhenOn">
       <div id="dRows"></div>
@@ -338,6 +358,7 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
       <li>Mit deinem Konto <b>anmelden</b>. Unter <b>Einstellungen</b> einmal Stundensatz und feste Kurse eintragen. Dein Name kommt aus dem Konto.</li>
       <li>Die festen Kurse stehen dann jeden Monat automatisch im Kalender.</li>
       <li>Fällt ein Kurs aus oder hast du eine Vertretung: <b>auf den Tag klicken</b> und ändern.</li>
+      <li>Kannst du einen Termin nicht: auf den Tag klicken, <b>Vertretung suchen</b>. Alle Kursleiter sehen die Anfrage oben in der App. Wer <b>Ich übernehme</b> tippt, bekommt den Termin auf den eigenen Nachweis, bei dir steht er dann als ausgefallen.</li>
       <li>Ferien: <b>Ferien / Abwesenheit eintragen</b>, von–bis wählen.</li>
       <li>Feiertage sind automatisch frei. Arbeitest du trotzdem, auf den Tag klicken und <b>Gearbeitet</b> wählen. Die Stunden zählen dann <span id="hFaktor">1,5</span>-fach.</li>
       <li>Die <b>Weihnachtspause</b> ist automatisch frei: ganze Wochen von der Woche mit dem 2. Weihnachtstag bis zur Woche mit Silvester. Findet doch etwas statt, auf den Tag klicken.</li>
@@ -436,7 +457,9 @@ function wpause(j){if(pCache[j])return pCache[j];const a=new Date(j,11,26-wdOf(j
   return pCache[j]={von:iso(a),bis:iso(b),text:`${a.getDate()}.${a.getMonth()+1}.–${b.getDate()}.${b.getMonth()+1}.${b.getFullYear()}`}}
 const imPause=k=>{if(D.einstellungen.weihnachtspause===false)return false;if(k.slice(5)==='12-24')return true;const y=+k.slice(0,4);return[y,y-1].some(j=>{const p=wpause(j);return k>=p.von&&k<=p.bis})};
 const lueckenlos=b=>b.every((x,i)=>i===0||x.b<=b[i-1].e);
-function tag(y,m,d){
+/* Vertretungen (vom Server, fürs ganze Team lesbar) wirken wie Einträge: Wer übernimmt, bekommt die Zeiten dazu;
+   wer abgegeben hat, bei dem fällt der Kurs aus ("Vertretung: Name"). ohneV: nur die eigenen Einträge (zum Bearbeiten). */
+function tag(y,m,d,ohneV){
   const k=dkey(y,m,d),wd=wdOf(y,m,d);
   const reg=plan(y,m).kurse.filter(x=>x.tag===wd).map(x=>({b:toMin(x.beginn),e:toMin(x.ende),ort:String(x.ort||'1')})).filter(x=>ok(x.b)&&ok(x.e)&&x.e>x.b).sort((a,b)=>a.b-b.b);
   const regOrt=[...new Set(reg.map(x=>x.ort))].join(' / ');
@@ -452,6 +475,14 @@ function tag(y,m,d){
     t.status=hol?'feiertag':(reg.length?'geaendert':'zusatz')}
   else if((hol||pause)&&reg.length){t.status='frei'}
   else if(reg.length){t.blocks=reg.map(x=>({b:x.b,e:x.e}));t.ort=regOrt;t.status='kurs'}
+  const vx=ohneV?null:vTag(k);t.vx=vx;
+  if(vx&&vx.ab){t.blocks=[];t.ort='';t.faktor=1;t.status=reg.length?(hol||pause?'frei':'ausfall'):'leer';t.grau=!!reg.length&&!hol&&!pause;t.bem='Vertretung: '+vx.ab.durchAnzeige}
+  if(vx&&vx.ich.length){const vorher=t.blocks.length,neu=[];
+    for(const v of vx.ich)for(const z of v.zeiten){const b=toMin(z[0]),e=toMin(z[1]);if(ok(b)&&ok(e)&&e>b&&!t.blocks.concat(neu).some(x=>x.b===b&&x.e===e))neu.push({b,e})}
+    if(neu.length){t.blocks=t.blocks.concat(neu).sort((a,b)=>a.b-b.b);
+      const orte=new Set(t.ort?t.ort.split(' / '):[]);vx.ich.forEach(v=>orte.add(vOrt(v)));t.ort=[...orte].join(' / ');
+      if(!vorher){t.status=hol?'feiertag':'zusatz';t.faktor=hol?faktor():1;t.grau=false}else if(t.status==='kurs')t.status='geaendert'}
+    const f='Vertretung für '+vx.ich.map(v=>v.vonAnzeige).join(', ');t.bem=t.bem?t.bem+', '+f:f}
   if(t.blocks.length){const min=t.blocks.reduce((s,x)=>s+x.e-x.b,0);t.beginn=t.blocks[0].b;t.ende=Math.max(...t.blocks.map(x=>x.e));t.roh=Math.round(min*100/60)/100;t.std=Math.round(min*t.faktor*100/60)/100}
   else{t.beginn=t.ende=t.std=t.roh=null}
   t.bemDruck=bemerkung(t);return t}
@@ -478,6 +509,7 @@ function zelle(t){
     const extra=t.faktor!==1?` · ×${kurz(t.faktor)}`:'';h+=`<span class="sub">${num(t.std)} Std.${extra}</span>`;
     if(t.bem)h+=`<span class="sub">${esc(t.bem)}</span>`}
   else if(t.status==='ausfall'||t.status==='frei'){h+=t.reg.map(x=>`<span class="strike">${fmtT(x.b)}–${fmtT(x.e)}</span>`).join('');h+=`<span class="aus">${t.status==='frei'?(t.hol?'frei':'Weihnachtspause'):'fällt aus'}</span>`;if(t.bem)h+=`<span class="sub">${esc(t.bem)}</span>`}
+  h+=vMarken(t).map(s=>`<span class="vtag">${esc(s)}</span>`).join('');
   return`<button type="button" class="${cls}" data-k="${t.k}">${h}</button>`}
 function zeile(t){
   let mitte,unten='';
@@ -485,10 +517,13 @@ function zeile(t){
   else if(t.status==='ausfall'){mitte='fällt aus';unten=[t.reg.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', '),t.bem].filter(Boolean).join(' · ')}
   else if(t.status==='frei'){mitte=t.hol?'frei (Feiertag)':'frei (Weihnachtspause)';unten=[t.hol||t.reg.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', '),t.bem].filter(Boolean).join(' · ')}
   else{mitte='–';unten=t.hol||''}
+  const vm=vMarken(t);if(vm.length)unten=[unten,...vm].filter(Boolean).join(' · ');
   const cls=`row s-${t.status}${t.k===heuteKey?' today':''}`;
   return`<button type="button" class="${cls}" data-k="${t.k}"><span class="ld"><b>${t.d}.</b> ${TAGE[t.wd]}</span><span class="lt">${esc(mitte)}</span><span class="lh">${t.std!=null?num(t.std):''}</span>${unten?`<span class="lb">${esc(unten)}</span>`:''}</button>`}
 function besonderheit(t){
   const kopf=`<b>${TAGE[t.wd]} ${t.d}.</b> `;
+  if(t.vx&&t.vx.gesucht){const h=besonderheit(Object.assign({},t,{vx:null}));return(h?h+' · ':kopf)+'Vertretung gesucht'}
+  if(t.vx&&t.vx.ab&&t.status==='leer')return kopf+'abgegeben · Vertretung: '+esc(t.vx.ab.durchAnzeige);
   switch(t.status){
     case'ausfall':return kopf+'fällt aus'+(t.bem?' · '+esc(t.bem):'');
     case'frei':return kopf+esc(t.hol||'Weihnachtspause')+': frei'+(t.bem?' · '+esc(t.bem):'');
@@ -508,6 +543,7 @@ function render(){
   $('sumCalc').innerHTML=`${md.termine} ${md.termine===1?'Termin':'Termine'} · × ${euro(md.satz)}<br><b>= ${euro(md.betrag)}</b>`;
   $('stickySum').innerHTML=`${num(md.std)} Std. <span>= ${euro(md.betrag)}</span>`;
   const notes=md.tage.map(t=>({t,h:besonderheit(t)})).filter(x=>x.h);
+  vListeZeigen();
   $('notes').innerHTML=notes.length?notes.map(x=>`<li><button type="button" data-k="${x.t.k}">${x.h}</button></li>`).join(''):`<li class="none">${keineKurse()?'Noch nichts eingetragen.':'Keine Ausfälle oder Änderungen. Alle festen Kurse finden statt.'}</li>`}
 
 /* ---------- Ändern mit Rückgängig ---------- */
@@ -551,7 +587,7 @@ function ortOptionen(sel,wert){const st=D.einstellungen.standorte;const opts=st.
   if(!opts.length)opts.push({v:'1',l:'1'});if(wert&&!opts.some(o=>o.v===wert))opts.push({v:wert,l:wert});
   sel.innerHTML=opts.map(o=>`<option value="${esc(o.v)}">${esc(o.l)}</option>`).join('');sel.value=wert&&opts.some(o=>o.v===wert)?wert:opts[0].v}
 function oeffneTag(k){
-  const[y,m,d]=k.split('-').map(Number);const t=tag(y,m,d);dT=t;
+  const[y,m,d]=k.split('-').map(Number);const t=tag(y,m,d,true);dT=t;
   $('dTitle').textContent=`${TAGE_LANG[t.wd]}, ${d}. ${MONATE[m-1]} ${y}`;
   let info,an,aus;dF=t.hol?((t.ov&&Number(t.ov.faktor))||faktor()):1;
   if(t.hol){info=`Feiertag (${t.hol}). Feste Kurse fallen automatisch aus. Arbeitest du trotzdem, zählen die Stunden ×${kurz(dF)}.`;an=`Gearbeitet (×${kurz(dF)})`;aus='Frei'}
@@ -563,8 +599,9 @@ function oeffneTag(k){
   dZeilen=(t.blocks.length?t.blocks:t.reg).map(x=>({b:x.b,e:x.e}));if(!dZeilen.length)dZeilen=[{b:null,e:null}];
   ortOptionen($('dOrt'),t.ort||t.regOrt.split(' / ')[0]||'1');
   $('dBem').value=t.bem;$('dErr').textContent='';$('dReset').hidden=!t.ov;
+  vSuchenOffen=false;dVxZeigen();
   zeichneZeilen();zeigeModus();$('dlgDay').showModal();
-  (dAn?$('dSave'):$('dOff')).focus()}
+  ($('dlgDay').classList.contains('vgesperrt')?$('dCancel'):dAn?$('dSave'):$('dOff')).focus()}
 function zeichneZeilen(){
   const txt=(z,f)=>ok(z[f])?fmtT(z[f]):(z[f+'Text']||'');
   $('dRows').innerHTML=dZeilen.map((z,i)=>`<div class="trow"><label>von${zeitFeld('b',txt(z,'b'),` data-i="${i}" data-f="b"`)}</label><label>bis${zeitFeld('e',txt(z,'e'),` data-i="${i}" data-f="e"`)}</label>${dZeilen.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Zeit entfernen">×</button>`:''}</div>`).join('');
@@ -859,7 +896,7 @@ document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]'
   if(!$('preview').hidden){if(e.key==='Escape')$('preview').hidden=true;return}
   if(e.key==='PageUp')blaettern(-1);if(e.key==='PageDown')blaettern(1)});
 window.addEventListener('storage',e=>{if(e.key===KEY){D=laden();render()}
-  if(e.key===KKEY){try{konto=JSON.parse(e.newValue||'null')}catch(x){konto=null}zeigeSync();if($('dlgKonto').open)kontoAnsicht()}});
+  if(e.key===KKEY){try{konto=JSON.parse(e.newValue||'null')}catch(x){konto=null}vIndex();render();zeigeSync();if($('dlgKonto').open)kontoAnsicht()}});
 
 /* ---------- Konto und Abgleich ----------
    Der Server (Cloudflare) sieht kein Passwort und keine lesbaren Daten: Aus dem Passwort entstehen hier 64 Byte (PBKDF2);
@@ -929,9 +966,9 @@ async function abgleichen(){if(!konto||!ABGLEICH_URL)return;if(imAbgleich){nochm
       try{const p=await api('PUT','/daten',{rev:r.rev,daten:await verschluesseln(ziel,konto.dk)},konto.token);
         konto.rev=p.rev;konto.basis=JSON.stringify(ziel);kontoSpeichern();break}
       catch(e){if(e.status!==409)throw e}}
-    syncZustand='ok';syncZeit=Date.now();syncFehler=''}
+    syncZustand='ok';syncZeit=Date.now();syncFehler='';vLaden().catch(()=>{})}
   catch(e){
-    if(e.status===401){konto=null;kontoSpeichern();syncZustand='';syncFehler='Du wurdest abgemeldet (Passwort geändert oder Konto zurückgesetzt). Bitte neu anmelden. Deine Eingaben auf diesem Gerät bleiben erhalten.';zeigeToast('Abgleich: bitte neu anmelden.',null)}
+    if(e.status===401){konto=null;kontoSpeichern();vLeeren();syncZustand='';syncFehler='Du wurdest abgemeldet (Passwort geändert oder Konto zurückgesetzt). Bitte neu anmelden. Deine Eingaben auf diesem Gerät bleiben erhalten.';zeigeToast('Abgleich: bitte neu anmelden.',null)}
     else{syncZustand=e.offline?'offline':'fehler';syncFehler=e.offline?'Gerade keine Verbindung. Deine Eingaben sind auf diesem Gerät gespeichert und werden abgeglichen, sobald wieder Internet da ist.':'Abgleich fehlgeschlagen: '+e.message}}
   finally{imAbgleich=false;zeigeSync();if($('dlgKonto').open)kontoAnsicht();if(nochmal&&konto)abgleichPlanen(500)}}
 /* Schranke: ohne Anmeldung nur das Anmeldefenster (auch Einladung und Verwaltung laufen darüber) */
@@ -1009,10 +1046,95 @@ $('kPwForm').addEventListener('submit',e=>{e.preventDefault();beschaeftigt($('kP
   zeigeToast('Passwort geändert. Auf deinen anderen Geräten bitte neu anmelden.',null)})});
 $('kJetzt').onclick=()=>abgleichen();
 $('kAbmelden').onclick=async()=>{if(!confirm('Abmelden? Danach ist der Stundennachweis auf diesem Gerät gesperrt, bis du dich wieder anmeldest. Deine Eingaben sind in deinem Konto gesichert.'))return;
-  const t=konto&&konto.token;konto=null;kontoSpeichern();syncZustand='';syncFehler='';zeigeSync();kontoAnsicht();
+  const t=konto&&konto.token;konto=null;kontoSpeichern();vLeeren();syncZustand='';syncFehler='';zeigeSync();kontoAnsicht();
   if(t)api('POST','/abmelden',undefined,t).catch(()=>{})};
 $('kZu').onclick=()=>$('dlgKonto').close();
 $('btnKonto').onclick=kontoOeffnen;
+/* ---------- Vertretungen ----------
+   Anfragen liegen lesbar auf dem Server (alle Kursleiter sehen sie), nicht im verschlüsselten Datenstand.
+   Diese Liste ist hier zwischengespeichert, damit Kalender und Nachweis auch offline stimmen. */
+const VTKEY=KEY+'-vertretungen';
+var vStand=null,vNachTag=new Map(),vZuletzt=0,vSuchenOffen=false;
+try{vStand=JSON.parse(localStorage.getItem(VTKEY)||'null')}catch(e){}
+function vIndex(){vNachTag=new Map();if(!vStand||!konto||vStand.ich!==konto.name||!Array.isArray(vStand.liste))return;
+  for(const v of vStand.liste){if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v.datum)||!Array.isArray(v.zeiten))continue;if(!vNachTag.has(v.datum))vNachTag.set(v.datum,[]);vNachTag.get(v.datum).push(v)}}
+vIndex();
+function vTag(k){const l=vNachTag&&vNachTag.get(k);if(!l||!konto)return null;const ich=konto.name,r={ab:null,gesucht:null,ich:[],offen:[]};
+  for(const v of l){if(v.von===ich){if(v.status==='uebernommen')r.ab=v;else if(v.status==='offen')r.gesucht=v}
+    else if(v.status==='uebernommen'&&v.durch===ich)r.ich.push(v);else if(v.status==='offen')r.offen.push(v)}
+  return r}
+/* Standort der Anfrage: gleicher Name in den eigenen Standorten, sonst die Nummer */
+function vOrt(v){const st=D.einstellungen.standorte,n=String(v.ortName||'').trim().toLocaleLowerCase('de-DE');
+  if(n){const i=st.findIndex(s=>s.trim().toLocaleLowerCase('de-DE')===n);if(i>=0)return String(i+1)}return String(v.ort||'1')}
+const vorname=s=>String(s||'').trim().split(/\s+/)[0]||'';
+const vZeiten=z=>z.map(x=>fmtT(toMin(x[0]))+'–'+fmtT(toMin(x[1]))).join(', ');
+const vDatum=k=>{const[y,m,d]=k.split('-').map(Number);return`${TAGE[wdOf(y,m,d)]} ${d}.${m}.`};
+const vOrtText=v=>v.ortName||('Standort '+v.ort);
+function vMarken(t){const v=t.vx;if(!v)return[];const r=[];
+  if(v.gesucht)r.push('Vertretung gesucht');
+  if(v.ab&&t.status==='leer')r.push('abgegeben an '+v.ab.durchAnzeige);
+  if(v.offen.length&&t.k>=heuteKey)r.push(v.offen.length===1?vorname(v.offen[0].vonAnzeige)+' sucht Vertretung':v.offen.length+' suchen Vertretung');
+  return r}
+async function vLaden(sofort){if(!konto||!ABGLEICH_URL)return;if(!sofort&&Date.now()-vZuletzt<20000)return;vZuletzt=Date.now();
+  const name=konto.name,r=await api('GET','/vertretungen',undefined,konto.token);if(!konto||konto.name!==name||r.ich!==name)return;
+  vStand={ich:r.ich,heute:r.heute,liste:Array.isArray(r.liste)?r.liste:[]};try{localStorage.setItem(VTKEY,JSON.stringify(vStand))}catch(e){}
+  vIndex();render();if($('dlgDay').open)dVxZeigen()}
+function vLeeren(){vStand=null;vZuletzt=0;try{localStorage.removeItem(VTKEY)}catch(e){}vIndex()}
+/* Übersicht oben: offene Anfragen ab heute, darunter wer welche Vertretung macht */
+function vListeZeigen(){const box=$('vBox');
+  const l=(konto&&vStand&&vStand.ich===konto.name?vStand.liste:[]).filter(v=>v.datum>=heuteKey&&(v.status==='offen'||v.status==='uebernommen'));
+  if(!l.length){box.hidden=true;box.innerHTML='';return}
+  const ich=konto.name,offen=l.filter(v=>v.status==='offen'),vergeben=l.filter(v=>v.status==='uebernommen');
+  const kopf=v=>`<button type="button" data-vtag="${esc(v.datum)}">${esc(vDatum(v.datum))}</button> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}`;
+  let h=offen.length?`<h2>Vertretung gesucht (${offen.length})</h2>`:'<h2>Vertretungen</h2>';
+  h+=offen.map(v=>`<div class="vitem"><span class="vt">${kopf(v)}<span class="vn">${v.von===ich?'Deine Anfrage':esc(v.vonAnzeige)}${v.nachricht?': „'+esc(v.nachricht)+'“':''}</span></span>`+
+    (v.von===ich?`<button class="btn klein" type="button" data-vzurueck="${esc(v.id)}">Zurückziehen</button>`:`<button class="btn primary klein" type="button" data-vueber="${esc(v.id)}">Ich übernehme</button>`)+'</div>').join('');
+  if(vergeben.length){const mich=vergeben.some(v=>v.von===ich||v.durch===ich);
+    h+=`<details${!offen.length||mich?' open':''}><summary>Vergeben (${vergeben.length})</summary>`+vergeben.map(v=>`<div class="vitem"><span class="vt">${kopf(v)}<span class="vn">${v.von===ich?'du':esc(v.vonAnzeige)} → ${v.durch===ich?'<b>du</b>':esc(v.durchAnzeige)}</span></span>`+
+      (v.durch===ich?`<button class="btn klein" type="button" data-vabgeben="${esc(v.id)}">Doch nicht</button>`:'')+'</div>').join('')+'</details>'}
+  box.className='vbox'+(offen.some(v=>v.von!==ich)?'':' ruhig');box.innerHTML=h;box.hidden=false}
+function vFinden(id){return vStand&&vStand.liste.find(v=>v.id===id)}
+async function vAktion(knopf,fn,okText){const alt=knopf.textContent;knopf.disabled=true;knopf.textContent='Bitte warten …';
+  try{await fn();zeigeToast(okText,null)}
+  catch(e){zeigeToast(e.offline?'Keine Verbindung. Vertretungen gehen nur mit Internet.':e.message,null)}
+  finally{knopf.disabled=false;knopf.textContent=alt;try{await vLaden(true)}catch(e){}}}
+function vUebernehmen(knopf,v){
+  const[y,m,d]=v.datum.split('-').map(Number),t=tag(y,m,d),zs=v.zeiten.map(z=>({b:toMin(z[0]),e:toMin(z[1])}));
+  const konflikt=t.blocks.filter(x=>zs.some(z=>z.b<x.e&&x.b<z.e));
+  let txt=`Vertretung für ${v.vonAnzeige} übernehmen?\n\n${vDatum(v.datum)}, ${vZeiten(v.zeiten)}, ${vOrtText(v)}\n\nDer Termin steht dann auf deinem Stundennachweis, bei ${vorname(v.vonAnzeige)} als ausgefallen.`;
+  if(konflikt.length)txt+=`\n\nAchtung: Du hast an dem Tag selbst ${konflikt.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', ')}.`;
+  if(!confirm(txt))return;
+  vAktion(knopf,()=>api('POST','/vertretungen/uebernehmen',{id:v.id},konto.token),`Übernommen: ${vDatum(v.datum)} steht jetzt auf deinem Nachweis.`)}
+function vZurueckziehen(knopf,v){if(!confirm(`Anfrage für ${vDatum(v.datum)} zurückziehen?`))return;
+  vAktion(knopf,()=>api('POST','/vertretungen/zurueckziehen',{id:v.id},konto.token),'Anfrage zurückgezogen.')}
+function vAbgeben(knopf,v){if(!confirm(`Vertretung für ${v.vonAnzeige} am ${vDatum(v.datum)} doch nicht übernehmen?\n\nSie ist dann wieder für alle gesucht. Sag ${vorname(v.vonAnzeige)} am besten auch persönlich Bescheid.`))return;
+  vAktion(knopf,()=>api('POST','/vertretungen/abgeben',{id:v.id},konto.token),'Abgegeben. Die Vertretung ist wieder gesucht.')}
+function vKlick(e){const b=e.target.closest('[data-vueber],[data-vzurueck],[data-vabgeben],[data-vtag],[data-vsuchen]');if(!b)return;
+  if(b.dataset.vtag){const[y,m]=b.dataset.vtag.split('-').map(Number);Y=y;M=m;render();oeffneTag(b.dataset.vtag);return}
+  if(b.dataset.vsuchen!==undefined)return;
+  const v=vFinden(b.dataset.vueber||b.dataset.vzurueck||b.dataset.vabgeben);if(!v||!konto)return;
+  if(b.dataset.vueber)vUebernehmen(b,v);else if(b.dataset.vzurueck)vZurueckziehen(b,v);else vAbgeben(b,v)}
+$('vBox').addEventListener('click',vKlick);
+/* Im Tag-Fenster: Vertretung suchen, eigene Anfrage, übernommene und fremde Anfragen an diesem Tag */
+function dVxZeigen(){const box=$('dVx'),t=dT;if(!t)return;const vx=vTag(t.k),zukunft=t.k>=heuteKey;
+  $('dlgDay').classList.toggle('vgesperrt',!!(vx&&vx.ab));$('dCancel').textContent=vx&&vx.ab?'Schließen':'Abbrechen';
+  const teile=[];
+  if(vx&&vx.ab)teile.push(`<p><b>${esc(vx.ab.durchAnzeige)} vertritt dich</b> (${esc(vZeiten(vx.ab.zeiten))}). Auf deinem Nachweis steht der Kurs als ausgefallen.</p><p class="note" style="margin:0">Ändern kann das nur ${esc(vorname(vx.ab.durchAnzeige))} („Doch nicht“). Sprecht euch dafür ab.</p>`);
+  if(vx&&vx.gesucht)teile.push(`<p><b>Du suchst eine Vertretung</b> für ${esc(vZeiten(vx.gesucht.zeiten))}.${vx.gesucht.nachricht?`<span class="vn">„${esc(vx.gesucht.nachricht)}“</span>`:''}</p><div class="vknoepfe"><button class="btn klein" type="button" data-vzurueck="${esc(vx.gesucht.id)}">Anfrage zurückziehen</button></div>`);
+  if(vx)for(const v of vx.ich)teile.push(`<p><b>Du vertrittst ${esc(v.vonAnzeige)}:</b> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}. Das steht automatisch auf deinem Nachweis; unten sind nur deine eigenen Zeiten.</p>`+(zukunft?`<div class="vknoepfe"><button class="btn klein" type="button" data-vabgeben="${esc(v.id)}">Doch nicht übernehmen</button></div>`:''));
+  if(vx&&zukunft)for(const v of vx.offen)teile.push(`<p><b>${esc(v.vonAnzeige)} sucht eine Vertretung:</b> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}${v.nachricht?`<span class="vn">„${esc(v.nachricht)}“</span>`:''}</p><div class="vknoepfe"><button class="btn primary klein" type="button" data-vueber="${esc(v.id)}">Ich übernehme</button></div>`);
+  if(konto&&ABGLEICH_URL&&zukunft&&t.blocks.length&&!(vx&&(vx.ab||vx.gesucht))){
+    if(vSuchenOffen)teile.push(`<p><b>Vertretung suchen</b> für ${esc(t.blocks.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', '))}</p><label class="fld" style="margin-bottom:8px">Persönliche Nachricht (freiwillig)<textarea id="vNachricht" maxlength="300" placeholder="z. B. Ich bin an dem Tag krank. Wer kann für mich einspringen? Danke!"></textarea></label><p class="note">Alle Kursleiter sehen die Anfrage in der App: Tag, Zeit, Standort, deinen Namen und die Nachricht. Wer übernimmt, bekommt den Termin auf den Nachweis, bei dir steht er dann als ausgefallen.</p><div class="vknoepfe"><button class="btn primary klein" type="button" id="vSenden">Anfrage senden</button><button class="btn link" type="button" id="vAbbr">Abbrechen</button></div>`);
+    else teile.push(`<div class="vknoepfe"><button class="btn klein" type="button" id="vSuchen">Vertretung suchen</button></div>`)}
+  box.innerHTML=teile.map(x=>`<div>${x}</div>`).join('');box.hidden=!teile.length}
+$('dVx').addEventListener('click',e=>{
+  if(e.target.closest('#vSuchen')){vSuchenOffen=true;dVxZeigen();$('vNachricht').focus();return}
+  if(e.target.closest('#vAbbr')){vSuchenOffen=false;dVxZeigen();return}
+  const s=e.target.closest('#vSenden');
+  if(s){const t=dT,st=D.einstellungen.standorte,orte=t.ort.split(' / ');
+    const body={datum:t.k,zeiten:t.blocks.map(x=>[hhmm(x.b),hhmm(x.e)]),ort:t.ort||'1',ortName:orte.map(o=>(st[+o-1]||'').trim()).filter(Boolean).join(' / '),nachricht:$('vNachricht').value.trim()};
+    vAktion(s,async()=>{await api('POST','/vertretungen',body,konto.token);vSuchenOffen=false},`Anfrage gesendet. Alle Kursleiter sehen sie jetzt in der App.`);return}
+  vKlick(e)});
 /* Verwaltung: nur mit dem Verwaltungsschlüssel aus dem Cloudflare-Worker */
 const vapi=(m,p,b)=>{let k='';try{k=localStorage.getItem(VKEY)||''}catch(e){}return api(m,p,b,k)};
 const datum=t=>t?new Date(t).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
