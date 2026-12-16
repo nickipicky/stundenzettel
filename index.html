@@ -143,7 +143,19 @@ input[type=text],input[type=password],input[type=date],select{font-size:16px;pad
 .vdlg p{margin:0 0 8px}
 .vdlg textarea{width:100%;box-sizing:border-box;font:inherit;font-weight:400;min-height:70px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical}
 .vknoepfe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-#dlgDay.vgesperrt .seg,#dlgDay.vgesperrt #dWhenOn,#dlgDay.vgesperrt #dBemBox,#dlgDay.vgesperrt #dSum,#dlgDay.vgesperrt #dSave,#dlgDay.vgesperrt #dReset{display:none!important}
+.vgr{padding:10px 0;border-top:1px solid var(--line)}
+.vbox h2+.vgr,.vdlg .vgr{border-top:none;padding-top:4px}
+.vkopf{margin-bottom:4px}
+.vkopf>button{border:none;background:none;padding:0;font:inherit;font-weight:700;color:var(--blue);cursor:pointer;text-decoration:underline}
+.vteil{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:4px 0 4px 10px;border-left:3px solid var(--line);margin:4px 0}
+.vteil .vr{display:flex;gap:8px;align-items:center}
+.vgr .vknoepfe{margin-top:8px}
+.vwahl{font-weight:400;margin:2px 0}
+.kablauf{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--muted)}
+.kteil{border:1px solid transparent;background:var(--blue-t);color:var(--blue-ink);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:13px}
+.kadd{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:999px;padding:3px 10px;cursor:pointer;font-size:13px}
+.kchk{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;cursor:pointer}
+.kchk input{margin:0;accent-color:var(--btn)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#9aa5b1;margin-right:7px;vertical-align:1px}
 .dot.ok{background:#5fd38d}.dot.fehler{background:#ff8a80}.dot.laeuft{background:#ffd166}
 .kliste{list-style:none;padding:0;margin:6px 0 12px}
@@ -278,6 +290,9 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
     <div id="sKurse"></div>
     <button class="btn link" id="sAdd" type="button">+ Kurs hinzufügen</button>
     <p class="note" id="sGilt"></p>
+    <div class="fld" style="margin:10px 0 6px">Diese Kursarten kann ich vertreten</div>
+    <div class="chips" id="sKann"></div>
+    <p class="note">Bei Vertretungsanfragen siehst du „Ich übernehme“ nur bei diesen Kursarten. Nichts angekreuzt heißt: alle.</p>
     <details>
       <summary>Formular, Standorte und freie Tage</summary>
       <label class="fld">Überschrift<input type="text" id="sTitel" maxlength="90"></label>
@@ -358,7 +373,7 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
       <li>Mit deinem Konto <b>anmelden</b>. Unter <b>Einstellungen</b> einmal Stundensatz und feste Kurse eintragen. Dein Name kommt aus dem Konto.</li>
       <li>Die festen Kurse stehen dann jeden Monat automatisch im Kalender.</li>
       <li>Fällt ein Kurs aus oder hast du eine Vertretung: <b>auf den Tag klicken</b> und ändern.</li>
-      <li>Kannst du einen Termin nicht: auf den Tag klicken, <b>Vertretung suchen</b>. Alle Kursleiter sehen die Anfrage oben in der App. Wer <b>Ich übernehme</b> tippt, bekommt den Termin auf den eigenen Nachweis, bei dir steht er dann als ausgefallen.</li>
+      <li>Kannst du einen Termin nicht: auf den Tag klicken, <b>Vertretung suchen</b> und die Kurse ankreuzen. Alle Kursleiter sehen die Anfrage oben in der App. Jeder Kurs kann einzeln übernommen werden: Wer <b>Ich übernehme</b> tippt, bekommt ihn auf den eigenen Nachweis, bei dir fällt er weg. Damit einzelne Kurse angeboten werden, trag in den Einstellungen bei jedem festen Kurs den <b>Ablauf</b> ein (z. B. Aufschließen, EK, Seepf.) und kreuze an, welche Kursarten du selbst vertreten kannst.</li>
       <li>Ferien: <b>Ferien / Abwesenheit eintragen</b>, von–bis wählen.</li>
       <li>Feiertage sind automatisch frei. Arbeitest du trotzdem, auf den Tag klicken und <b>Gearbeitet</b> wählen. Die Stunden zählen dann <span id="hFaktor">1,5</span>-fach.</li>
       <li>Die <b>Weihnachtspause</b> ist automatisch frei: ganze Wochen von der Woche mit dem 2. Weihnachtstag bis zur Woche mit Silvester. Findet doch etwas statt, auf den Tag klicken.</li>
@@ -387,6 +402,10 @@ body.gesperrt>main,body.gesperrt>#sticky,body.gesperrt #btnSettings,body.gesperr
 const MONATE=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const MKURZ=['Jan','Feb','Mrz','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 const TAGE=['Mo','Di','Mi','Do','Fr','Sa','So'];
+/* Kursarten mit fester Länge: der Ablauf eines festen Kurses wird ab Beginn daraus zusammengesetzt */
+const KURSARTEN=[{k:'auf',n:'Aufschließen',min:30},{k:'baby',n:'Babykurs',min:30},{k:'ek',n:'EK',min:45},{k:'seepf',n:'Seepf.',min:30},{k:'af',n:'AF',min:45}];
+const ARTEN=Object.fromEntries(KURSARTEN.map(a=>[a.k,a]));
+const artName=k=>k?(ARTEN[k]?ARTEN[k].n:k):'';
 const TAGE_LANG=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const KEY='stundennachweis-v1';
 const $=id=>document.getElementById(id);
@@ -409,14 +428,16 @@ const wdOf=(y,m,d)=>(new Date(y,m-1,d).getDay()+6)%7;
 const ok=x=>x!=null&&!isNaN(x);
 
 /* ---------- Daten ---------- */
-function defaults(){return{version:1,einstellungen:{name:'',titel:'Abrechnung Übungsleiterstunden Kugelfisch e.V.',standorte:['Heinrich-von-Kleist-Straße 39, 14482 Potsdam','Beelitz',''],feiertagsfaktor:1.5,weihnachtspause:true},kursplaene:[{ab:'2000-01',satz:15,kurse:[]}],tage:{}}}
+function defaults(){return{version:1,einstellungen:{name:'',titel:'Abrechnung Übungsleiterstunden Kugelfisch e.V.',standorte:['Heinrich-von-Kleist-Straße 39, 14482 Potsdam','Beelitz',''],feiertagsfaktor:1.5,weihnachtspause:true,kann:[]},kursplaene:[{ab:'2000-01',satz:15,kurse:[]}],tage:{}}}
 const gueltig=o=>o&&typeof o==='object'&&o.einstellungen&&Array.isArray(o.kursplaene)&&o.kursplaene.length>0&&o.tage&&typeof o.tage==='object';
 function normal(o){const d=defaults(),e=o&&o.einstellungen&&typeof o.einstellungen==='object'?o.einstellungen:{};
   const st=(Array.isArray(e.standorte)?e.standorte:[]).slice(0,3).map(x=>String(x??''));while(st.length<3)st.push('');
   const zeitOk=z=>typeof z==='string'&&ok(toMin(z)),fak=Number(e.feiertagsfaktor);
-  const ein={name:String(e.name??''),titel:String(e.titel||d.einstellungen.titel),standorte:st,feiertagsfaktor:fak>=1&&fak<=5?fak:1.5,weihnachtspause:e.weihnachtspause!==false};
+  const ein={name:String(e.name??''),titel:String(e.titel||d.einstellungen.titel),standorte:st,feiertagsfaktor:fak>=1&&fak<=5?fak:1.5,weihnachtspause:e.weihnachtspause!==false,
+    kann:KURSARTEN.map(a=>a.k).filter(k=>Array.isArray(e.kann)&&e.kann.includes(k))};
   const plaene=(Array.isArray(o.kursplaene)?o.kursplaene:[]).filter(p=>p&&typeof p==='object'&&/^\d{4}-\d{2}$/.test(String(p.ab))).map(p=>({ab:String(p.ab),satz:Number(p.satz)>0?Math.round(Number(p.satz)*100)/100:0,
-    kurse:(Array.isArray(p.kurse)?p.kurse:[]).filter(k=>k&&Number.isInteger(k.tag)&&k.tag>=0&&k.tag<=6&&zeitOk(k.beginn)&&zeitOk(k.ende)&&toMin(k.ende)>toMin(k.beginn)).map(k=>({tag:k.tag,beginn:hhmm(toMin(k.beginn)),ende:hhmm(toMin(k.ende)),ort:String(k.ort??'1')||'1'}))}));
+    kurse:(Array.isArray(p.kurse)?p.kurse:[]).filter(k=>k&&Number.isInteger(k.tag)&&k.tag>=0&&k.tag<=6&&zeitOk(k.beginn)&&zeitOk(k.ende)&&toMin(k.ende)>toMin(k.beginn)).map(k=>{const n={tag:k.tag,beginn:hhmm(toMin(k.beginn)),ende:hhmm(toMin(k.ende)),ort:String(k.ort??'1')||'1'};
+      const tl=(Array.isArray(k.teile)?k.teile:[]).filter(x=>ARTEN[x]).slice(0,20);if(tl.length)n.teile=tl;return n})}));
   if(!plaene.length)plaene.push(d.kursplaene[0]);
   const tage={},quelle=o&&o.tage&&typeof o.tage==='object'?o.tage:{};
   for(const[k,v]of Object.entries(quelle).sort((x,y)=>x[0]<y[0]?-1:x[0]>y[0]?1:0)){if(!/^\d{4}-\d{2}-\d{2}$/.test(k)||!v||typeof v!=='object')continue;
@@ -461,7 +482,7 @@ const lueckenlos=b=>b.every((x,i)=>i===0||x.b<=b[i-1].e);
    wer abgegeben hat, bei dem fällt der Kurs aus ("Vertretung: Name"). ohneV: nur die eigenen Einträge (zum Bearbeiten). */
 function tag(y,m,d,ohneV){
   const k=dkey(y,m,d),wd=wdOf(y,m,d);
-  const reg=plan(y,m).kurse.filter(x=>x.tag===wd).map(x=>({b:toMin(x.beginn),e:toMin(x.ende),ort:String(x.ort||'1')})).filter(x=>ok(x.b)&&ok(x.e)&&x.e>x.b).sort((a,b)=>a.b-b.b);
+  const reg=plan(y,m).kurse.filter(x=>x.tag===wd).map(x=>({b:toMin(x.beginn),e:toMin(x.ende),ort:String(x.ort||'1'),teile:x.teile||[]})).filter(x=>ok(x.b)&&ok(x.e)&&x.e>x.b).sort((a,b)=>a.b-b.b);
   const regOrt=[...new Set(reg.map(x=>x.ort))].join(' / ');
   const hol=feiertage(y)[k]||null,ov=D.tage[k]||null;
   const pause=imPause(k);
@@ -476,7 +497,11 @@ function tag(y,m,d,ohneV){
   else if((hol||pause)&&reg.length){t.status='frei'}
   else if(reg.length){t.blocks=reg.map(x=>({b:x.b,e:x.e}));t.ort=regOrt;t.status='kurs'}
   const vx=ohneV?null:vTag(k);t.vx=vx;
-  if(vx&&vx.ab){t.blocks=[];t.ort='';t.faktor=1;t.status=reg.length?(hol||pause?'frei':'ausfall'):'leer';t.grau=!!reg.length&&!hol&&!pause;t.bem='Vertretung: '+vx.ab.durchAnzeige}
+  if(vx&&vx.ab.length){const f='Vertretung: '+[...new Set(vx.ab.map(v=>v.durchAnzeige))].join(', ');
+    if(t.blocks.length){t.blocks=abziehen(t.blocks,vx.ab.map(vSpanne));
+      if(!t.blocks.length){t.ort='';t.faktor=1;t.status=reg.length?(hol||pause?'frei':'ausfall'):'leer';t.grau=!!reg.length&&!hol&&!pause;t.bem=f}
+      else{if(t.status==='kurs')t.status='geaendert';t.bem=t.bem?t.bem+', '+f:f}}
+    else t.bem=t.bem?t.bem+', '+f:f}
   if(vx&&vx.ich.length){const vorher=t.blocks.length,neu=[];
     for(const v of vx.ich)for(const z of v.zeiten){const b=toMin(z[0]),e=toMin(z[1]);if(ok(b)&&ok(e)&&e>b&&!t.blocks.concat(neu).some(x=>x.b===b&&x.e===e))neu.push({b,e})}
     if(neu.length){t.blocks=t.blocks.concat(neu).sort((a,b)=>a.b-b.b);
@@ -522,8 +547,8 @@ function zeile(t){
   return`<button type="button" class="${cls}" data-k="${t.k}"><span class="ld"><b>${t.d}.</b> ${TAGE[t.wd]}</span><span class="lt">${esc(mitte)}</span><span class="lh">${t.std!=null?num(t.std):''}</span>${unten?`<span class="lb">${esc(unten)}</span>`:''}</button>`}
 function besonderheit(t){
   const kopf=`<b>${TAGE[t.wd]} ${t.d}.</b> `;
-  if(t.vx&&t.vx.gesucht){const h=besonderheit(Object.assign({},t,{vx:null}));return(h?h+' · ':kopf)+'Vertretung gesucht'}
-  if(t.vx&&t.vx.ab&&t.status==='leer')return kopf+'abgegeben · Vertretung: '+esc(t.vx.ab.durchAnzeige);
+  if(t.vx&&t.vx.gesucht.length){const h=besonderheit(Object.assign({},t,{vx:null}));return(h?h+' · ':kopf)+'Vertretung gesucht'}
+  if(t.vx&&t.vx.ab.length&&t.status==='leer')return kopf+'abgegeben · '+esc(t.bem);
   switch(t.status){
     case'ausfall':return kopf+'fällt aus'+(t.bem?' · '+esc(t.bem):'');
     case'frei':return kopf+esc(t.hol||'Weihnachtspause')+': frei'+(t.bem?' · '+esc(t.bem):'');
@@ -592,7 +617,7 @@ function oeffneTag(k){
   let info,an,aus;dF=t.hol?((t.ov&&Number(t.ov.faktor))||faktor()):1;
   if(t.hol){info=`Feiertag (${t.hol}). Feste Kurse fallen automatisch aus. Arbeitest du trotzdem, zählen die Stunden ×${kurz(dF)}.`;an=`Gearbeitet (×${kurz(dF)})`;aus='Frei'}
   else if(t.pause&&t.reg.length){info=`Weihnachtspause (${wpause(m===1?y-1:y).text}). Feste Kurse fallen automatisch aus. Findet dein Kurs trotzdem statt, wähle „Findet statt“.`;an='Findet statt';aus='Frei'}
-  else if(t.reg.length){info='Fester Kurs: '+t.reg.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', ');an='Findet statt';aus='Fällt aus'}
+  else if(t.reg.length){info='Fester Kurs: '+t.reg.map(x=>fmtT(x.b)+'–'+fmtT(x.e)+(x.teile.length?' ('+x.teile.map(artName).join(', ')+')':'')).join(', ');an='Findet statt';aus='Fällt aus'}
   else{info=(t.pause?'Weihnachtspause. ':'')+'An diesem Tag hast du keinen festen Kurs.';an='Vertretung / Einsatz';aus='Kein Einsatz'}
   $('dInfo').textContent=info;$('dOn').textContent=an;$('dOff').textContent=aus;
   dAn=t.blocks.length>0;
@@ -601,7 +626,7 @@ function oeffneTag(k){
   $('dBem').value=t.bem;$('dErr').textContent='';$('dReset').hidden=!t.ov;
   vSuchenOffen=false;dVxZeigen();
   zeichneZeilen();zeigeModus();$('dlgDay').showModal();
-  ($('dlgDay').classList.contains('vgesperrt')?$('dCancel'):dAn?$('dSave'):$('dOff')).focus()}
+  (dAn?$('dSave'):$('dOff')).focus()}
 function zeichneZeilen(){
   const txt=(z,f)=>ok(z[f])?fmtT(z[f]):(z[f+'Text']||'');
   $('dRows').innerHTML=dZeilen.map((z,i)=>`<div class="trow"><label>von${zeitFeld('b',txt(z,'b'),` data-i="${i}" data-f="b"`)}</label><label>bis${zeitFeld('e',txt(z,'e'),` data-i="${i}" data-f="e"`)}</label>${dZeilen.length>1?`<button type="button" class="x" data-del="${i}" aria-label="Zeit entfernen">×</button>`:''}</div>`).join('');
@@ -672,7 +697,16 @@ function kursZeile(k){const tagOpt=['',...TAGE].map((t,i)=>`<option value="${i-1
   const ort=k?String(k.ort||'1'):'1';
   const orte=D.einstellungen.standorte.map((s,i)=>s.trim()||i===0?{v:String(i+1),l:s.trim()?`${i+1} – ${s.trim()}`:String(i+1)}:null).filter(Boolean);
   if(!orte.some(o=>o.v===ort))orte.push({v:ort,l:ort});
-  return`<div class="krow"><label>Tag<select class="k-tag">${tagOpt}</select></label><label>von${zeitFeld('b',k?fmtT(toMin(k.beginn)):'',' data-k-b')}</label><label>bis${zeitFeld('e',k?fmtT(toMin(k.ende)):'',' data-k-e')}</label><label>Standort<select class="k-ort">${orte.map(o=>`<option value="${esc(o.v)}"${o.v===ort?' selected':''}>${esc(o.l)}</option>`).join('')}</select></label><button type="button" class="x" aria-label="Kurs entfernen">×</button></div>`}
+  return`<div class="krow"><label>Tag<select class="k-tag">${tagOpt}</select></label><label>von${zeitFeld('b',k?fmtT(toMin(k.beginn)):'',' data-k-b')}</label><label>bis${zeitFeld('e',k?fmtT(toMin(k.ende)):'',' data-k-e')}</label><label>Standort<select class="k-ort">${orte.map(o=>`<option value="${esc(o.v)}"${o.v===ort?' selected':''}>${esc(o.l)}</option>`).join('')}</select></label><button type="button" class="x" aria-label="Kurs entfernen">×</button><div class="kablauf" data-teile="${esc((k&&k.teile||[]).join(','))}">${ablaufHtml(k?toMin(k.beginn):null,k&&k.teile||[])}</div></div>`}
+/* Ablauf eines festen Kurses: Kursarten ab Beginn; das Ende ergibt sich daraus */
+function ablaufHtml(b,teile){let z=b,h='<span>Ablauf:</span>';
+  teile.forEach((a,i)=>{h+=`<button type="button" class="kteil" data-tweg="${i}" title="Entfernen">${ok(z)?fmtT(z)+' ':''}${esc(artName(a))} ×</button>`;if(ok(z))z+=ARTEN[a]?ARTEN[a].min:0});
+  if(!teile.length)h+='<span>(optional, für Vertretungen einzelner Kurse)</span>';
+  return h+KURSARTEN.map(a=>`<button type="button" class="kadd" data-tart="${a.k}">+ ${esc(a.n)} ${a.min}</button>`).join('')}
+const ablaufSumme=teile=>teile.reduce((s,a)=>s+(ARTEN[a]?ARTEN[a].min:0),0);
+function ablaufNeu(r,teile){const box=r.querySelector('.kablauf'),b=toMin(r.querySelector('[data-k-b]').value);box.dataset.teile=teile.join(',');
+  box.innerHTML=ablaufHtml(ok(b)?b:null,teile);if(teile.length&&ok(b)){const e=r.querySelector('[data-k-e]');e.value=fmtT(b+ablaufSumme(teile));zeitMarke(e,false)}}
+const ablaufVon=r=>{const s=r.querySelector('.kablauf').dataset.teile;return s?s.split(','):[]};
 function oeffneEinstellungen(erster,hinweis){
   sErsterStart=!!erster;const e=D.einstellungen,p=plan(Y,M);
   $('sTitle').textContent=erster?'Willkommen!':'Einstellungen';
@@ -684,11 +718,15 @@ function oeffneEinstellungen(erster,hinweis){
   const spaeter=D.kursplaene.filter(q=>q.ab>mkey(Y,M));
   $('sGilt').textContent=keineKurse()?'':`Änderungen an Kursen und Stundensatz gelten ab ${MONATE[M-1]} ${Y}. Frühere Monate bleiben, wie sie sind.`+(spaeter.length?` Ab ${monatsname(spaeter[0].ab)} ist schon etwas anderes eingetragen.`:'');
   $('sTitel').value=e.titel;$('sOrt1').value=e.standorte[0]||'';$('sOrt2').value=e.standorte[1]||'';$('sOrt3').value=e.standorte[2]||'';$('sFaktor').value=kurz(faktor());
+  $('sKann').innerHTML=KURSARTEN.map(a=>`<label class="kchk"><input type="checkbox" value="${a.k}"${(e.kann||[]).includes(a.k)?' checked':''}> ${esc(a.n)}</label>`).join('');
   $('sPause').checked=e.weihnachtspause!==false;$('sPauseInfo').textContent=`Ganze Wochen von der Woche mit dem 2. Weihnachtstag bis zur Woche mit Silvester, dazu Heiligabend. Diesmal: ${wpause(M===1?Y-1:Y).text}`;
   $('sErr').textContent='';$('sCancel').textContent=erster?'Später':'Abbrechen';$('sSave').textContent=erster?'Los geht’s':'Speichern';
   $('dlgSet').showModal();(kn?$('sSatz'):$('sName')).focus()}
 $('sAdd').onclick=()=>{$('sKurse').insertAdjacentHTML('beforeend',kursZeile(null));$('sKurse').lastElementChild.querySelector('select').focus()};
-$('sKurse').addEventListener('click',e=>{const b=e.target.closest('.x');if(b)b.closest('.krow').remove()});
+$('sKurse').addEventListener('click',e=>{const b=e.target.closest('.x');if(b){b.closest('.krow').remove();return}
+  const a=e.target.closest('[data-tart]'),w=e.target.closest('[data-tweg]');if(!a&&!w)return;const r=e.target.closest('.krow'),tl=ablaufVon(r);
+  if(a){if(tl.length>=20)return;tl.push(a.dataset.tart)}else tl.splice(+w.dataset.tweg,1);ablaufNeu(r,tl)});
+$('sKurse').addEventListener('input',e=>{const r=e.target.closest('.krow');if(r&&e.target.matches('[data-k-b]')&&ablaufVon(r).length)ablaufNeu(r,ablaufVon(r))});
 $('sCancel').onclick=()=>$('dlgSet').close();
 $('sSave').onclick=()=>{
   const err=t=>{$('sErr').textContent=t};
@@ -702,7 +740,9 @@ $('sSave').onclick=()=>{
     if(b==null||en==null)return err(`${TAGE[tg]}: Bitte Beginn und Ende eintragen.`);
     if(!ok(b)||!ok(en))return err(`${TAGE[tg]}: Bitte die Uhrzeit so eingeben: 15:30 oder 1530.`);
     if(en<=b)return err(`${TAGE[tg]}: Das Ende muss nach dem Beginn liegen.`);
-    kurse.push({tag:tg,beginn:hhmm(b),ende:hhmm(en),ort:r.querySelector('.k-ort').value||'1'})}
+    const tl=ablaufVon(r),kurs={tag:tg,beginn:hhmm(b),ende:hhmm(en),ort:r.querySelector('.k-ort').value||'1'};
+    if(tl.length){if(b+ablaufSumme(tl)!==en)return err(`${TAGE[tg]} ${fmtT(b)}: Der Ablauf ergibt ${fmtT(b+ablaufSumme(tl))} als Ende, eingetragen ist ${fmtT(en)}. Bitte Ende oder Ablauf anpassen.`);kurs.teile=tl}
+    kurse.push(kurs)}
   kurse.sort((a,b)=>a.tag-b.tag||a.beginn.localeCompare(b.beginn));
   for(let i=1;i<kurse.length;i++){const a=kurse[i-1],b=kurse[i];if(a.tag===b.tag&&b.beginn<a.ende)return err(`${TAGE[b.tag]}: Zwei Kurse überschneiden sich (${fmtT(toMin(a.beginn))}–${fmtT(toMin(a.ende))} und ${fmtT(toMin(b.beginn))}–${fmtT(toMin(b.ende))}). Bitte als einen Kurs eintragen.`)}
   const orte=[$('sOrt1').value.trim(),$('sOrt2').value.trim(),$('sOrt3').value.trim()];
@@ -711,7 +751,7 @@ $('sSave').onclick=()=>{
   const auchSpaeter=geaendert&&spaeter.length>0&&confirm(`Ab ${monatsname(spaeter[0].ab)} sind schon andere Kurse oder ein anderer Stundensatz eingetragen.\n\nOK: Deine Änderung gilt auch dafür.\nAbbrechen: Ab ${monatsname(spaeter[0].ab)} bleibt es, wie es war.`);
   const ganzNeu=keineKurse()&&D.kursplaene.length===1&&!Object.keys(D.tage).length;
   aendern('Einstellungen gespeichert',()=>{
-    const e=D.einstellungen;e.name=name;e.titel=$('sTitel').value.trim()||defaults().einstellungen.titel;e.standorte=orte;e.feiertagsfaktor=fak;e.weihnachtspause=$('sPause').checked;
+    const e=D.einstellungen;e.name=name;e.titel=$('sTitel').value.trim()||defaults().einstellungen.titel;e.standorte=orte;e.feiertagsfaktor=fak;e.weihnachtspause=$('sPause').checked;e.kann=[...$('sKann').querySelectorAll('input:checked')].map(c=>c.value);
     if(geaendert){
       if(ganzNeu){D.kursplaene[0].kurse=kurse;D.kursplaene[0].satz=satz}
       else{D.kursplaene=D.kursplaene.filter(q=>q.ab!==k&&!(auchSpaeter&&q.ab>k));D.kursplaene.push({ab:k,satz,kurse});sortPlaene()}}});
@@ -1052,87 +1092,137 @@ $('kZu').onclick=()=>$('dlgKonto').close();
 $('btnKonto').onclick=kontoOeffnen;
 /* ---------- Vertretungen ----------
    Anfragen liegen lesbar auf dem Server (alle Kursleiter sehen sie), nicht im verschlüsselten Datenstand.
-   Diese Liste ist hier zwischengespeichert, damit Kalender und Nachweis auch offline stimmen. */
+   Eine Anfrage (gruppe) gilt für einen Tag und besteht aus einzelnen Kursen (je eine Zeile mit Kursart),
+   die verschiedene Kursleiter übernehmen können. Die Liste ist hier zwischengespeichert, damit Kalender und Nachweis
+   auch offline stimmen. */
 const VTKEY=KEY+'-vertretungen';
 var vStand=null,vNachTag=new Map(),vZuletzt=0,vSuchenOffen=false;
 try{vStand=JSON.parse(localStorage.getItem(VTKEY)||'null')}catch(e){}
 function vIndex(){vNachTag=new Map();if(!vStand||!konto||vStand.ich!==konto.name||!Array.isArray(vStand.liste))return;
-  for(const v of vStand.liste){if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v.datum)||!Array.isArray(v.zeiten))continue;if(!vNachTag.has(v.datum))vNachTag.set(v.datum,[]);vNachTag.get(v.datum).push(v)}}
+  for(const v of vStand.liste){if(!v||!/^\d{4}-\d{2}-\d{2}$/.test(v.datum)||!Array.isArray(v.zeiten)||!v.zeiten.length)continue;if(!v.gruppe)v.gruppe=v.id;
+    if(!vNachTag.has(v.datum))vNachTag.set(v.datum,[]);vNachTag.get(v.datum).push(v)}
+  for(const l of vNachTag.values())l.sort((a,b)=>toMin(a.zeiten[0][0])-toMin(b.zeiten[0][0]))}
 vIndex();
-function vTag(k){const l=vNachTag&&vNachTag.get(k);if(!l||!konto)return null;const ich=konto.name,r={ab:null,gesucht:null,ich:[],offen:[]};
-  for(const v of l){if(v.von===ich){if(v.status==='uebernommen')r.ab=v;else if(v.status==='offen')r.gesucht=v}
+/* ab: eigene Kurse, die andere übernommen haben; gesucht: eigene offene; ich: von mir übernommen; offen: fremde offene */
+function vTag(k){const l=vNachTag&&vNachTag.get(k);if(!l||!konto)return null;const ich=konto.name,r={ab:[],gesucht:[],ich:[],offen:[]};
+  for(const v of l){if(v.von===ich){if(v.status==='uebernommen')r.ab.push(v);else if(v.status==='offen')r.gesucht.push(v)}
     else if(v.status==='uebernommen'&&v.durch===ich)r.ich.push(v);else if(v.status==='offen')r.offen.push(v)}
+  return r.ab.length||r.gesucht.length||r.ich.length||r.offen.length?r:null}
+/* Zeitspannen aus Blöcken herausschneiden (übernommene Kurse fallen beim Suchenden weg) */
+function abziehen(bl,weg){let r=bl.map(x=>({b:x.b,e:x.e}));
+  for(const w of weg){const n=[];for(const x of r){if(w.e<=x.b||w.b>=x.e){n.push(x);continue}if(w.b>x.b)n.push({b:x.b,e:w.b});if(w.e<x.e)n.push({b:w.e,e:x.e})}r=n}
   return r}
+const vSpanne=v=>({b:toMin(v.zeiten[0][0]),e:toMin(v.zeiten[0][1])});
 /* Standort der Anfrage: gleicher Name in den eigenen Standorten, sonst die Nummer */
 function vOrt(v){const st=D.einstellungen.standorte,n=String(v.ortName||'').trim().toLocaleLowerCase('de-DE');
   if(n){const i=st.findIndex(s=>s.trim().toLocaleLowerCase('de-DE')===n);if(i>=0)return String(i+1)}return String(v.ort||'1')}
 const vorname=s=>String(s||'').trim().split(/\s+/)[0]||'';
 const vZeiten=z=>z.map(x=>fmtT(toMin(x[0]))+'–'+fmtT(toMin(x[1]))).join(', ');
+const vTeil=v=>vZeiten(v.zeiten)+(v.art?' '+artName(v.art):'');
 const vDatum=k=>{const[y,m,d]=k.split('-').map(Number);return`${TAGE[wdOf(y,m,d)]} ${d}.${m}.`};
 const vOrtText=v=>v.ortName||('Standort '+v.ort);
+const kannIch=art=>{const k=D.einstellungen.kann||[];return!art||!k.length||k.includes(art)};
 function vMarken(t){const v=t.vx;if(!v)return[];const r=[];
-  if(v.gesucht)r.push('Vertretung gesucht');
-  if(v.ab&&t.status==='leer')r.push('abgegeben an '+v.ab.durchAnzeige);
-  if(v.offen.length&&t.k>=heuteKey)r.push(v.offen.length===1?vorname(v.offen[0].vonAnzeige)+' sucht Vertretung':v.offen.length+' suchen Vertretung');
+  if(v.gesucht.length)r.push('Vertretung gesucht');
+  if(v.ab.length&&t.status==='leer')r.push('abgegeben an '+[...new Set(v.ab.map(x=>x.durchAnzeige))].join(', '));
+  if(v.offen.length&&t.k>=heuteKey){const p=[...new Set(v.offen.map(x=>x.vonAnzeige))];r.push(p.length===1?vorname(p[0])+' sucht Vertretung':p.length+' suchen Vertretung')}
   return r}
+/* Kurse eines Tages zum Anbieten: feste Kurse nach ihrem Ablauf (Kursarten ab Beginn), sonst ganze Zeitblöcke */
+function tagTeile(t){
+  if(t.status==='kurs'){const r=[];for(const c of t.reg){let b=c.b;
+      for(const a of c.teile||[]){if(b>=c.e)break;const e=Math.min(c.e,b+(ARTEN[a]?ARTEN[a].min:0));if(e>b)r.push({b,e,art:a,ort:c.ort});b=e}
+      if(b<c.e)r.push({b,e:c.e,art:'',ort:c.ort})}
+    return r}
+  return t.blocks.map(x=>({b:x.b,e:x.e,art:'',ort:(t.ort||'1').split(' / ')[0]}))}
 async function vLaden(sofort){if(!konto||!ABGLEICH_URL)return;if(!sofort&&Date.now()-vZuletzt<20000)return;vZuletzt=Date.now();
   const name=konto.name,r=await api('GET','/vertretungen',undefined,konto.token);if(!konto||konto.name!==name||r.ich!==name)return;
-  vStand={ich:r.ich,heute:r.heute,liste:Array.isArray(r.liste)?r.liste:[]};try{localStorage.setItem(VTKEY,JSON.stringify(vStand))}catch(e){}
+  vStand={ich:r.ich,heute:r.heute,liste:Array.isArray(r.liste)?r.liste:[]};
+  try{localStorage.setItem(VTKEY,JSON.stringify(vStand))}catch(e){}
   vIndex();render();if($('dlgDay').open)dVxZeigen()}
 function vLeeren(){vStand=null;vZuletzt=0;try{localStorage.removeItem(VTKEY)}catch(e){}vIndex()}
+/* Anfragen ab heute, nach Anfrage (gruppe) zusammengefasst */
+function vGruppen(){const l=(konto&&vStand&&vStand.ich===konto.name?vStand.liste:[]).filter(v=>v.datum>=heuteKey&&(v.status==='offen'||v.status==='uebernommen')&&Array.isArray(v.zeiten)&&v.zeiten.length);
+  const m=new Map();for(const v of l){const g=v.gruppe||v.id;if(!m.has(g))m.set(g,[]);m.get(g).push(v)}
+  return[...m.values()].map(teile=>teile.sort((a,b)=>toMin(a.zeiten[0][0])-toMin(b.zeiten[0][0]))).sort((a,b)=>a[0].datum<b[0].datum?-1:a[0].datum>b[0].datum?1:toMin(a[0].zeiten[0][0])-toMin(b[0].zeiten[0][0]))}
+/* Ein Kurs einer Anfrage: Zeit, Kursart, Stand bzw. Knopf */
+function vTeilZeile(v,ich,mitOrt){
+  let rechts;
+  if(v.status==='uebernommen')rechts=v.durch===ich?'<b>du</b>'+(v.datum>=heuteKey?` <button class="btn klein" type="button" data-vabgeben="${esc(v.id)}">Doch nicht</button>`:''):esc(v.durchAnzeige);
+  else if(v.von===ich)rechts='<span class="vn">gesucht</span>';
+  else rechts=kannIch(v.art)?`<button class="btn primary klein" type="button" data-vueber="${esc(v.id)}">Ich übernehme</button>`:'<span class="vn">nicht deine Kursart</span>';
+  return`<div class="vteil"><span>${esc(vTeil(v))}${mitOrt?' · '+esc(vOrtText(v)):''}</span><span class="vr">${v.status==='uebernommen'?'→ ':''}${rechts}</span></div>`}
+function vGruppeHtml(g,ich,mitDatum,sucht){const v0=g[0],orte=[...new Set(g.map(vOrtText))],eigene=v0.von===ich;
+  const offen=g.filter(v=>v.status==='offen'),meinAlle=offen.filter(v=>!eigene&&kannIch(v.art));
+  let h=`<div class="vgr"><div class="vkopf">${mitDatum?`<button type="button" data-vtag="${esc(v0.datum)}">${esc(vDatum(v0.datum))}</button> `:''}${eigene?'Deine Anfrage':sucht?`<b>${esc(v0.vonAnzeige)} sucht eine Vertretung</b>`:esc(v0.vonAnzeige)}${orte.length===1?' · '+esc(orte[0]):''}`+
+    (v0.nachricht?`<span class="vn">„${esc(v0.nachricht)}“</span>`:'')+'</div>';
+  h+=g.map(v=>vTeilZeile(v,ich,orte.length>1)).join('');
+  const kn=[];if(eigene&&offen.length)kn.push(`<button class="btn klein" type="button" data-vzurueckg="${esc(v0.gruppe||v0.id)}">${offen.length<g.length?'Rest zurückziehen':'Anfrage zurückziehen'}</button>`);
+  if(meinAlle.length>1)kn.push(`<button class="btn klein" type="button" data-vueberalle="${esc(meinAlle.map(v=>v.id).join(','))}">Alle ${meinAlle.length} übernehmen</button>`);
+  if(kn.length)h+=`<div class="vknoepfe">${kn.join('')}</div>`;
+  return h+'</div>'}
 /* Übersicht oben: offene Anfragen ab heute, darunter wer welche Vertretung macht */
-function vListeZeigen(){const box=$('vBox');
-  const l=(konto&&vStand&&vStand.ich===konto.name?vStand.liste:[]).filter(v=>v.datum>=heuteKey&&(v.status==='offen'||v.status==='uebernommen'));
-  if(!l.length){box.hidden=true;box.innerHTML='';return}
-  const ich=konto.name,offen=l.filter(v=>v.status==='offen'),vergeben=l.filter(v=>v.status==='uebernommen');
-  const kopf=v=>`<button type="button" data-vtag="${esc(v.datum)}">${esc(vDatum(v.datum))}</button> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}`;
+function vListeZeigen(){const box=$('vBox'),gr=vGruppen();
+  if(!gr.length){box.hidden=true;box.innerHTML='';return}
+  const ich=konto.name,offen=gr.filter(g=>g.some(v=>v.status==='offen')),vergeben=gr.filter(g=>g.every(v=>v.status==='uebernommen'));
   let h=offen.length?`<h2>Vertretung gesucht (${offen.length})</h2>`:'<h2>Vertretungen</h2>';
-  h+=offen.map(v=>`<div class="vitem"><span class="vt">${kopf(v)}<span class="vn">${v.von===ich?'Deine Anfrage':esc(v.vonAnzeige)}${v.nachricht?': „'+esc(v.nachricht)+'“':''}</span></span>`+
-    (v.von===ich?`<button class="btn klein" type="button" data-vzurueck="${esc(v.id)}">Zurückziehen</button>`:`<button class="btn primary klein" type="button" data-vueber="${esc(v.id)}">Ich übernehme</button>`)+'</div>').join('');
-  if(vergeben.length){const mich=vergeben.some(v=>v.von===ich||v.durch===ich);
-    h+=`<details${!offen.length||mich?' open':''}><summary>Vergeben (${vergeben.length})</summary>`+vergeben.map(v=>`<div class="vitem"><span class="vt">${kopf(v)}<span class="vn">${v.von===ich?'du':esc(v.vonAnzeige)} → ${v.durch===ich?'<b>du</b>':esc(v.durchAnzeige)}</span></span>`+
-      (v.durch===ich?`<button class="btn klein" type="button" data-vabgeben="${esc(v.id)}">Doch nicht</button>`:'')+'</div>').join('')+'</details>'}
-  box.className='vbox'+(offen.some(v=>v.von!==ich)?'':' ruhig');box.innerHTML=h;box.hidden=false}
+  h+=offen.map(g=>vGruppeHtml(g,ich,true)).join('');
+  if(vergeben.length){const mich=vergeben.some(g=>g.some(v=>v.von===ich||v.durch===ich));
+    h+=`<details${!offen.length||mich?' open':''}><summary>Vergeben (${vergeben.length})</summary>${vergeben.map(g=>vGruppeHtml(g,ich,true)).join('')}</details>`}
+  box.className='vbox'+(offen.some(g=>g.some(v=>v.status==='offen'&&v.von!==ich))?'':' ruhig');box.innerHTML=h;box.hidden=false}
 function vFinden(id){return vStand&&vStand.liste.find(v=>v.id===id)}
 async function vAktion(knopf,fn,okText){const alt=knopf.textContent;knopf.disabled=true;knopf.textContent='Bitte warten …';
-  try{await fn();zeigeToast(okText,null)}
+  try{const t=await fn();zeigeToast(typeof t==='string'?t:okText,null)}
   catch(e){zeigeToast(e.offline?'Keine Verbindung. Vertretungen gehen nur mit Internet.':e.message,null)}
   finally{knopf.disabled=false;knopf.textContent=alt;try{await vLaden(true)}catch(e){}}}
-function vUebernehmen(knopf,v){
-  const[y,m,d]=v.datum.split('-').map(Number),t=tag(y,m,d),zs=v.zeiten.map(z=>({b:toMin(z[0]),e:toMin(z[1])}));
+function vUebernehmen(knopf,liste){const v0=liste[0];
+  const[y,m,d]=v0.datum.split('-').map(Number),t=tag(y,m,d),zs=liste.map(vSpanne);
   const konflikt=t.blocks.filter(x=>zs.some(z=>z.b<x.e&&x.b<z.e));
-  let txt=`Vertretung für ${v.vonAnzeige} übernehmen?\n\n${vDatum(v.datum)}, ${vZeiten(v.zeiten)}, ${vOrtText(v)}\n\nDer Termin steht dann auf deinem Stundennachweis, bei ${vorname(v.vonAnzeige)} als ausgefallen.`;
+  let txt=`Vertretung für ${v0.vonAnzeige} übernehmen?\n\n${vDatum(v0.datum)}:\n${liste.map(v=>'• '+vTeil(v)+', '+vOrtText(v)).join('\n')}\n\nDas steht dann auf deinem Stundennachweis, bei ${vorname(v0.vonAnzeige)} fällt es weg.`;
   if(konflikt.length)txt+=`\n\nAchtung: Du hast an dem Tag selbst ${konflikt.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', ')}.`;
   if(!confirm(txt))return;
-  vAktion(knopf,()=>api('POST','/vertretungen/uebernehmen',{id:v.id},konto.token),`Übernommen: ${vDatum(v.datum)} steht jetzt auf deinem Nachweis.`)}
-function vZurueckziehen(knopf,v){if(!confirm(`Anfrage für ${vDatum(v.datum)} zurückziehen?`))return;
-  vAktion(knopf,()=>api('POST','/vertretungen/zurueckziehen',{id:v.id},konto.token),'Anfrage zurückgezogen.')}
-function vAbgeben(knopf,v){if(!confirm(`Vertretung für ${v.vonAnzeige} am ${vDatum(v.datum)} doch nicht übernehmen?\n\nSie ist dann wieder für alle gesucht. Sag ${vorname(v.vonAnzeige)} am besten auch persönlich Bescheid.`))return;
-  vAktion(knopf,()=>api('POST','/vertretungen/abgeben',{id:v.id},konto.token),'Abgegeben. Die Vertretung ist wieder gesucht.')}
-function vKlick(e){const b=e.target.closest('[data-vueber],[data-vzurueck],[data-vabgeben],[data-vtag],[data-vsuchen]');if(!b)return;
+  vAktion(knopf,async()=>{let n=0,fehler='';
+    for(const v of liste){try{await api('POST','/vertretungen/uebernehmen',{id:v.id},konto.token);n++}catch(e){if(e.offline)throw e;fehler=e.message}}
+    if(!n)throw new Error(fehler||'Das hat nicht geklappt.');
+    return(n===1?`Übernommen: ${vDatum(v0.datum)} steht jetzt auf deinem Nachweis.`:`${n} Kurse übernommen. Sie stehen jetzt auf deinem Nachweis.`)+(fehler?' Nicht alles: '+fehler:'')})}
+function vZurueckziehen(knopf,gruppe){const g=vStand&&vStand.liste.filter(v=>(v.gruppe||v.id)===gruppe&&v.status==='offen');if(!g||!g.length)return;
+  if(!confirm(`Anfrage für ${vDatum(g[0].datum)} zurückziehen?`+(g.length>1?` (${g.length} offene Kurse)`:'')+'\n\nSchon übernommene Kurse bleiben übernommen.'))return;
+  vAktion(knopf,()=>api('POST','/vertretungen/zurueckziehen',{gruppe},konto.token),'Anfrage zurückgezogen.')}
+function vAbgeben(knopf,v){if(!confirm(`${vTeil(v)} am ${vDatum(v.datum)} doch nicht übernehmen?\n\nDer Kurs ist dann wieder für alle gesucht. Sag ${vorname(v.vonAnzeige)} am besten auch persönlich Bescheid.`))return;
+  vAktion(knopf,()=>api('POST','/vertretungen/abgeben',{id:v.id},konto.token),'Abgegeben. Der Kurs ist wieder gesucht.')}
+function vKlick(e){const b=e.target.closest('[data-vueber],[data-vueberalle],[data-vzurueckg],[data-vabgeben],[data-vtag]');if(!b||!konto)return;
   if(b.dataset.vtag){const[y,m]=b.dataset.vtag.split('-').map(Number);Y=y;M=m;render();oeffneTag(b.dataset.vtag);return}
-  if(b.dataset.vsuchen!==undefined)return;
-  const v=vFinden(b.dataset.vueber||b.dataset.vzurueck||b.dataset.vabgeben);if(!v||!konto)return;
-  if(b.dataset.vueber)vUebernehmen(b,v);else if(b.dataset.vzurueck)vZurueckziehen(b,v);else vAbgeben(b,v)}
+  if(b.dataset.vzurueckg){vZurueckziehen(b,b.dataset.vzurueckg);return}
+  if(b.dataset.vueberalle){const l=b.dataset.vueberalle.split(',').map(vFinden).filter(Boolean);if(l.length)vUebernehmen(b,l);return}
+  const v=vFinden(b.dataset.vueber||b.dataset.vabgeben);if(!v)return;
+  if(b.dataset.vueber)vUebernehmen(b,[v]);else vAbgeben(b,v)}
 $('vBox').addEventListener('click',vKlick);
 /* Im Tag-Fenster: Vertretung suchen, eigene Anfrage, übernommene und fremde Anfragen an diesem Tag */
-function dVxZeigen(){const box=$('dVx'),t=dT;if(!t)return;const vx=vTag(t.k),zukunft=t.k>=heuteKey;
-  $('dlgDay').classList.toggle('vgesperrt',!!(vx&&vx.ab));$('dCancel').textContent=vx&&vx.ab?'Schließen':'Abbrechen';
+let vAngebot=[];
+function dVxZeigen(){const box=$('dVx'),t=dT;if(!t)return;const vx=vTag(t.k),zukunft=t.k>=heuteKey,ich=konto&&konto.name;
   const teile=[];
-  if(vx&&vx.ab)teile.push(`<p><b>${esc(vx.ab.durchAnzeige)} vertritt dich</b> (${esc(vZeiten(vx.ab.zeiten))}). Auf deinem Nachweis steht der Kurs als ausgefallen.</p><p class="note" style="margin:0">Ändern kann das nur ${esc(vorname(vx.ab.durchAnzeige))} („Doch nicht“). Sprecht euch dafür ab.</p>`);
-  if(vx&&vx.gesucht)teile.push(`<p><b>Du suchst eine Vertretung</b> für ${esc(vZeiten(vx.gesucht.zeiten))}.${vx.gesucht.nachricht?`<span class="vn">„${esc(vx.gesucht.nachricht)}“</span>`:''}</p><div class="vknoepfe"><button class="btn klein" type="button" data-vzurueck="${esc(vx.gesucht.id)}">Anfrage zurückziehen</button></div>`);
-  if(vx)for(const v of vx.ich)teile.push(`<p><b>Du vertrittst ${esc(v.vonAnzeige)}:</b> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}. Das steht automatisch auf deinem Nachweis; unten sind nur deine eigenen Zeiten.</p>`+(zukunft?`<div class="vknoepfe"><button class="btn klein" type="button" data-vabgeben="${esc(v.id)}">Doch nicht übernehmen</button></div>`:''));
-  if(vx&&zukunft)for(const v of vx.offen)teile.push(`<p><b>${esc(v.vonAnzeige)} sucht eine Vertretung:</b> ${esc(vZeiten(v.zeiten))} · ${esc(vOrtText(v))}${v.nachricht?`<span class="vn">„${esc(v.nachricht)}“</span>`:''}</p><div class="vknoepfe"><button class="btn primary klein" type="button" data-vueber="${esc(v.id)}">Ich übernehme</button></div>`);
-  if(konto&&ABGLEICH_URL&&zukunft&&t.blocks.length&&!(vx&&(vx.ab||vx.gesucht))){
-    if(vSuchenOffen)teile.push(`<p><b>Vertretung suchen</b> für ${esc(t.blocks.map(x=>fmtT(x.b)+'–'+fmtT(x.e)).join(', '))}</p><label class="fld" style="margin-bottom:8px">Persönliche Nachricht (freiwillig)<textarea id="vNachricht" maxlength="300" placeholder="z. B. Ich bin an dem Tag krank. Wer kann für mich einspringen? Danke!"></textarea></label><p class="note">Alle Kursleiter sehen die Anfrage in der App: Tag, Zeit, Standort, deinen Namen und die Nachricht. Wer übernimmt, bekommt den Termin auf den Nachweis, bei dir steht er dann als ausgefallen.</p><div class="vknoepfe"><button class="btn primary klein" type="button" id="vSenden">Anfrage senden</button><button class="btn link" type="button" id="vAbbr">Abbrechen</button></div>`);
+  if(vx&&(vx.ab.length||vx.gesucht.length)){const eigene=vx.ab.concat(vx.gesucht).sort((a,b)=>vSpanne(a).b-vSpanne(b).b),grp=[...new Map(eigene.map(v=>[v.gruppe||v.id,1])).keys()];
+    teile.push(`<p><b>Deine Anfrage</b>${eigene[0].nachricht?`<span class="vn">„${esc(eigene[0].nachricht)}“</span>`:''}</p>`+eigene.map(v=>vTeilZeile(v,ich,false)).join('')+
+      (vx.gesucht.length?`<div class="vknoepfe">${grp.map(g=>`<button class="btn klein" type="button" data-vzurueckg="${esc(g)}">${vx.ab.length?'Rest zurückziehen':'Anfrage zurückziehen'}</button>`).join('')}</div>`:'')+
+      (vx.ab.length?'<p class="note" style="margin:8px 0 0">Übernommene Kurse fallen auf deinem Nachweis automatisch weg. Unten stehen deine Zeiten ohne diesen Abzug.</p>':''))}
+  if(vx&&vx.ich.length){const p=new Map();for(const v of vx.ich){if(!p.has(v.vonAnzeige))p.set(v.vonAnzeige,[]);p.get(v.vonAnzeige).push(v)}
+    for(const[n,l]of p)teile.push(`<p><b>Du vertrittst ${esc(n)}</b> · ${esc(vOrtText(l[0]))}</p>`+l.map(v=>vTeilZeile(v,ich,false)).join('')+'<p class="note" style="margin:8px 0 0">Das steht automatisch auf deinem Nachweis; unten sind nur deine eigenen Zeiten.</p>')}
+  if(vx&&zukunft&&vx.offen.length){const gr=new Map();for(const v of vx.offen){const g=v.gruppe||v.id;if(!gr.has(g))gr.set(g,[]);gr.get(g).push(v)}
+    for(const g of gr.keys())teile.push(vGruppeHtml((vNachTag.get(t.k)||[]).filter(v=>(v.gruppe||v.id)===g&&(v.status==='offen'||v.status==='uebernommen')),ich,false,true))}
+  vAngebot=konto&&ABGLEICH_URL&&zukunft&&!(vx&&(vx.ab.length||vx.gesucht.length))?tagTeile(t):[];
+  if(vAngebot.length){
+    if(vSuchenOffen)teile.push(`<p><b>Vertretung suchen</b>${vAngebot.length>1?' – welche Kurse?':''}</p>`+
+      (vAngebot.length>1?vAngebot.map((x,i)=>`<label class="chk vwahl"><input type="checkbox" data-angebot="${i}" checked> ${fmtT(x.b)}–${fmtT(x.e)}${x.art?' '+esc(artName(x.art)):''}</label>`).join(''):`<p>${fmtT(vAngebot[0].b)}–${fmtT(vAngebot[0].e)}${vAngebot[0].art?' '+esc(artName(vAngebot[0].art)):''}</p>`)+
+      `<label class="fld" style="margin:8px 0">Persönliche Nachricht (freiwillig)<textarea id="vNachricht" maxlength="300" placeholder="z. B. Ich bin an dem Tag krank. Wer kann für mich einspringen? Danke!"></textarea></label><p class="note">Alle Kursleiter sehen die Anfrage in der App: Tag, Kurse, Standort, deinen Namen und die Nachricht. Jeder Kurs kann einzeln übernommen werden; er steht dann bei der Vertretung auf dem Nachweis und fällt bei dir weg.</p><div class="vknoepfe"><button class="btn primary klein" type="button" id="vSenden">Anfrage senden</button><button class="btn link" type="button" id="vAbbr">Abbrechen</button></div>`);
     else teile.push(`<div class="vknoepfe"><button class="btn klein" type="button" id="vSuchen">Vertretung suchen</button></div>`)}
   box.innerHTML=teile.map(x=>`<div>${x}</div>`).join('');box.hidden=!teile.length}
 $('dVx').addEventListener('click',e=>{
   if(e.target.closest('#vSuchen')){vSuchenOffen=true;dVxZeigen();$('vNachricht').focus();return}
   if(e.target.closest('#vAbbr')){vSuchenOffen=false;dVxZeigen();return}
   const s=e.target.closest('#vSenden');
-  if(s){const t=dT,st=D.einstellungen.standorte,orte=t.ort.split(' / ');
-    const body={datum:t.k,zeiten:t.blocks.map(x=>[hhmm(x.b),hhmm(x.e)]),ort:t.ort||'1',ortName:orte.map(o=>(st[+o-1]||'').trim()).filter(Boolean).join(' / '),nachricht:$('vNachricht').value.trim()};
+  if(s){const t=dT,st=D.einstellungen.standorte;
+    const wahl=vAngebot.length>1?[...$('dVx').querySelectorAll('[data-angebot]')].filter(c=>c.checked).map(c=>vAngebot[+c.dataset.angebot]):vAngebot.slice();
+    if(!wahl.length){zeigeToast('Bitte mindestens einen Kurs ankreuzen.',null);return}
+    const body={datum:t.k,teile:wahl.map(x=>({b:hhmm(x.b),e:hhmm(x.e),art:x.art,ort:x.ort||'1',ortName:(st[+x.ort-1]||'').trim()})),nachricht:$('vNachricht').value.trim()};
     vAktion(s,async()=>{await api('POST','/vertretungen',body,konto.token);vSuchenOffen=false},`Anfrage gesendet. Alle Kursleiter sehen sie jetzt in der App.`);return}
   vKlick(e)});
 /* Verwaltung: nur mit dem Verwaltungsschlüssel aus dem Cloudflare-Worker */
